@@ -11,8 +11,11 @@ import Exceptions.MaxSizeReachedException;
 import Exceptions.VertexAlreadyExistsException;
 import Exceptions.VertexNotFoundException;
 import Models.Edge;
+import Models.EdgeOptions;
 
 public class MatrixGraph<T> implements Graph<T> {
+    private static final int EMPTY_SLOT = 0;
+
     private class IndexMapper {
         private Map<T, Integer> fromObjToIndex;
         private Map<Integer, T> fromIndexToObj;
@@ -60,7 +63,7 @@ public class MatrixGraph<T> implements Graph<T> {
 
     private IndexMapper indexMapper;
 
-    private boolean[][] matrix;
+    private int[][] matrix;
     private PriorityQueue<Integer> removedSlots;
     private int index;
 
@@ -68,7 +71,7 @@ public class MatrixGraph<T> implements Graph<T> {
         this.size = size;
         removedSlots = new PriorityQueue<>();
         indexMapper = new IndexMapper();
-        matrix = new boolean[size][size];
+        matrix = new int[size][size];
     }
 
     @Override
@@ -81,7 +84,6 @@ public class MatrixGraph<T> implements Graph<T> {
         }
         var idx = getNextIndex();
         indexMapper.add(idx, vertex);
-        matrix[idx][idx] = true;
     }
 
     private int getNextIndex() {
@@ -102,8 +104,8 @@ public class MatrixGraph<T> implements Graph<T> {
         }
         var vertexSlotValue = vertexSlot.get();
         for (int i = 0; i < size; i++) {
-            matrix[i][vertexSlotValue] = false;
-            matrix[vertexSlotValue][i] = false;
+            matrix[i][vertexSlotValue] = EMPTY_SLOT;
+            matrix[vertexSlotValue][i] = EMPTY_SLOT;
         }
         indexMapper.remove(vertex);
         removedSlots.add(vertexSlotValue);
@@ -115,7 +117,7 @@ public class MatrixGraph<T> implements Graph<T> {
     }
 
     @Override
-    public void addEdge(Edge<T> edge) throws VertexNotFoundException {
+    public void addEdge(Edge<T> edge, EdgeOptions edgeOptions) throws VertexNotFoundException {
         var vertexSrcSlot = indexMapper.getIndex(edge.src());
         if (vertexSrcSlot.isEmpty()) {
             throw new VertexNotFoundException(edge.src());
@@ -124,12 +126,16 @@ public class MatrixGraph<T> implements Graph<T> {
         if (vertexDestSlot.isEmpty()) {
             throw new VertexNotFoundException(edge.dest());
         }
-        matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = true;
-        matrix[vertexDestSlot.get()][vertexSrcSlot.get()] = true;
+        if (edgeOptions.getUndirected()) {
+            matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = 1;
+            matrix[vertexDestSlot.get()][vertexSrcSlot.get()] = 1;
+        } else {
+            matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = edgeOptions.getWeight();
+        }
     }
 
     @Override
-    public void removeEdge(Edge<T> edge) throws VertexNotFoundException {
+    public void removeEdge(Edge<T> edge, EdgeOptions edgeOptions) throws VertexNotFoundException {
         var vertexSrcSlot = indexMapper.getIndex(edge.src());
         if (vertexSrcSlot.isEmpty()) {
             throw new VertexNotFoundException(edge.src());
@@ -138,8 +144,12 @@ public class MatrixGraph<T> implements Graph<T> {
         if (vertexDestSlot.isEmpty()) {
             throw new VertexNotFoundException(edge.dest());
         }
-        matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = false;
-        matrix[vertexDestSlot.get()][vertexSrcSlot.get()] = false;
+        if (edgeOptions.getUndirected()) {
+            matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = EMPTY_SLOT;
+            matrix[vertexDestSlot.get()][vertexSrcSlot.get()] = EMPTY_SLOT;
+        } else {
+            matrix[vertexSrcSlot.get()][vertexDestSlot.get()] = EMPTY_SLOT;
+        }
     }
 
     @Override
@@ -152,7 +162,7 @@ public class MatrixGraph<T> implements Graph<T> {
         if (vertexDestSlot.isEmpty()) {
             return false;
         }
-        return matrix[vertexSrcSlot.get()][vertexDestSlot.get()];
+        return matrix[vertexSrcSlot.get()][vertexDestSlot.get()] != EMPTY_SLOT;
     }
 
     @Override
@@ -164,7 +174,7 @@ public class MatrixGraph<T> implements Graph<T> {
         }
         var vertexSlotValue = vertexSlot.get();
         for (int i = 0; i < size; i++) {
-            if (vertexSlotValue != i && matrix[vertexSlotValue][i]) {
+            if (vertexSlotValue != i && matrix[vertexSlotValue][i] != EMPTY_SLOT) {
                 neighbors.add(new Edge<>(vertex, indexMapper.getValue(i).get()));
             }
         }

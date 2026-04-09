@@ -7,6 +7,7 @@ import Exceptions.MaxSizeReachedException;
 import Exceptions.VertexAlreadyExistsException;
 import Exceptions.VertexNotFoundException;
 import Models.Edge;
+import Models.EdgeOptions;
 
 public interface Graph<T> {
     public void addVertex(T vertex) throws VertexAlreadyExistsException, MaxSizeReachedException;
@@ -15,9 +16,9 @@ public interface Graph<T> {
 
     public boolean hasVertex(T vertex);
 
-    public void addEdge(Edge<T> edge) throws VertexNotFoundException;
+    public void addEdge(Edge<T> edge, EdgeOptions edgeOptions) throws VertexNotFoundException;
 
-    public void removeEdge(Edge<T> edge) throws VertexNotFoundException;
+    public void removeEdge(Edge<T> edge, EdgeOptions edgeOptions) throws VertexNotFoundException;
 
     public boolean hasEdge(Edge<T> edge);
 
